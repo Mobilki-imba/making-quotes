@@ -1,10 +1,11 @@
-obj-m += stockfeed.o
-
 KDIR := /lib/modules/$(shell uname -r)/build
-PWD  := $(shell pwd)
+OUT  := output
 
+.PHONY: all clean
+
+obj-m += stockfeed.o
 all:
-	$(MAKE) -C $(KDIR) M=$(PWD) modules
+	$(MAKE) -C $(KDIR) M=$(CURDIR) MO=$(CURDIR)/$(OUT) modules
 
 clean:
-	$(MAKE) -C $(KDIR) M=$(PWD) clean
+	$(MAKE) -C $(KDIR) M=$(CURDIR) MO=$(CURDIR)/$(OUT) clean
