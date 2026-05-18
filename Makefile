@@ -25,8 +25,8 @@ uninstall:
 reload: uninstall install
 
 test:
-	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -o $(OUT)/test_cli test_cli.c
+	@mkdir -p $(OUT)/test
+	$(CC) $(CFLAGS) -o $(OUT)/test/test_cli test/test_cli.c
 
 userspace:
 	@mkdir -p $(OUT)

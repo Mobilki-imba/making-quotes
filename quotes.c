@@ -100,6 +100,15 @@ static __s64 rand_signed(__s64 amplitude)
 }
 
 /*
+ * rand_unsigned() — случайное беззнаковое число в [0, +amplitude].
+ */
+static __s64 rand_unsigned(__s64 amplitude)
+{
+	__s64 sign_rand = rand_signed(amplitude);
+	return sign_rand < 0 ? -sign_rand : sign_rand;
+}
+
+/*
  * next_price() — один шаг GBM.
  * vol_bps: 1 bps = 0.01% = 100 ppm.
  */
@@ -115,14 +124,14 @@ static __s64 next_price(__s64 price, __u32 vol_bps)
 	return result;
 }
 
-/* make_spread() — синтетические bid/ask, спред = 0.05% от цены */
-static void make_spread(__s64 price, __s64 *bid, __s64 *ask)
+static void make_spread(__s64 price,  __s64 spread_divident, __s64 spread_divisor, __s64 *low, __s64 *high)
 {
-	__s64 half = div_s64(price * 5LL, 10000LL);
-	if (half < 1)
-		half = 1;
-	*bid = price - half;
-	*ask = price + half;
+	__s64 spread_amplitude = div_s64(price * spread_divident, spread_divisor);
+	if (spread_amplitude < 1)
+		spread_amplitude = 1;
+
+	*low = price - rand_unsigned(spread_amplitude);
+	*high = price + rand_unsigned(spread_amplitude);
 }
 
 /* ------------------------------------------------------------------ */
@@ -150,8 +159,24 @@ static enum hrtimer_restart timer_callback(struct hrtimer *timer)
 	tick.timestamp_ns  = ktime_get_ns();
 	tick.price_micro   = inst->price_micro;
 	tick.volume        = (get_random_u32() % 1000) + 1;
-	make_spread(tick.price_micro, &tick.bid_micro, &tick.ask_micro);
+	make_spread(tick.price_micro, 5LL, 10000LL, &tick.bid_micro, &tick.ask_micro);
 	tick.flags = 0;
+
+	/* Generate open/close with 1% spread */
+	__s64 open_low, open_high;
+	make_spread(tick.price_micro, 1LL, 100LL, &open_low, &open_high);
+	tick.open_micro = open_low;
+	tick.close_micro = open_high;
+
+	/* For 40% of ticks, ensure close <= open (downtrend) */
+	if ((get_random_u32() % 100) < 40) {
+		tick.close_micro ^= tick.open_micro;
+		tick.open_micro ^= tick.close_micro;
+		tick.close_micro ^= tick.open_micro;
+	}
+
+	/* Generate low/high with 3% spread */
+	make_spread(tick.price_micro, 3LL, 100LL, &tick.low_micro, &tick.high_micro);
 
 	mutex_unlock(&instruments_mutex);
 

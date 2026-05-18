@@ -40,10 +40,14 @@ int main(void)
             break;
         }
 
-        printf("id=%u ticker=%s price=%.6f volume=%u bid=%.6f ask=%.6f\n",
+        printf("id=%u ticker=%s price=%.6f open=%.6f close=%.6f low=%.6f high=%.6f volume=%u bid=%.6f ask=%.6f\n",
                tick.instrument_id,
                tick.ticker,
                tick.price_micro / 1000000.0,
+               tick.open_micro / 1000000.0,
+               tick.close_micro / 1000000.0,
+               tick.low_micro / 1000000.0,
+               tick.high_micro / 1000000.0,
                tick.volume,
                tick.bid_micro / 1000000.0,
                tick.ask_micro / 1000000.0);
