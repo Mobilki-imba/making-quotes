@@ -2,6 +2,8 @@
 //
 // quotes.c — эмулятор биржевых котировок
 //
+#include <linux/hrtimer.h>
+#include <linux/ktime.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
@@ -39,7 +41,7 @@ MODULE_DESCRIPTION("Quote feed driver — binary packed ticks, /dev/quotes");
 #define RING_MASK  (RING_SIZE - 1)
 
 /* Тик считается stale, если старше этого (в наносекундах) */
-#define STALE_NS   (500 * KTIME_NSEC_PER_MSEC)  /* 500 мс */
+#define STALE_NS   (500 * NSEC_PER_MSEC) /* 500 мс */
 
 /* ------------------------------------------------------------------ */
 /*  Состояние одного инструмента (приватно для модуля)                 */
@@ -179,8 +181,9 @@ static enum hrtimer_restart timer_callback(struct hrtimer *timer)
 
 static void start_timer(struct instrument_state *inst)
 {
-	hrtimer_init(&inst->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	inst->timer.function = timer_callback;
+	hrtimer_setup(&inst->timer, timer_callback,
+		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+
 	hrtimer_start(&inst->timer, ms_to_ktime(inst->interval_ms),
 		      HRTIMER_MODE_REL);
 }
