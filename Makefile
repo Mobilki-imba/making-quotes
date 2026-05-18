@@ -3,7 +3,6 @@ PWD  := $(shell pwd)
 
 obj-m += quotes.o
 
-CC ?= gcc
 CFLAGS := -O2 -Wall -Wextra -I.
 
 .PHONY: all clean install uninstall reload userspace test
